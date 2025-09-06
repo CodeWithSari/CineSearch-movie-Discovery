@@ -1,0 +1,777 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CineSearch - Movie Discovery</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap');
+        
+        body {
+            font-family: 'Poppins', sans-serif;
+            background: linear-gradient(135deg, #1a202c 0%, #2d3748 100%);
+            min-height: 100vh;
+            color: white;
+        }
+        
+        .fade-in {
+            animation: fadeIn 0.8s ease-in-out;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        .card-hover {
+            transition: all 0.3s ease;
+            cursor: pointer;
+        }
+        
+        .card-hover:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 15px 30px rgba(0, 0, 0, 0.3);
+        }
+        
+        .carousel-container {
+            scroll-behavior: smooth;
+            scrollbar-width: none;
+        }
+        
+        .carousel-container::-webkit-scrollbar {
+            display: none;
+        }
+        
+        .gradient-bg {
+            background: linear-gradient(90deg, #f59e0b 0%, #ef4444 100%);
+        }
+        
+        .search-box {
+            box-shadow: 0 10px 25px rgba(245, 158, 11, 0.3);
+        }
+        
+        /* Different card sizes */
+        .search-result-card {
+            width: 280px;
+        }
+        
+        .recommended-card {
+            width: 220px;
+        }
+        
+        /* Larger cards for Popular Picks */
+        .popular-card {
+            width: 260px;
+            flex: 0 0 auto;
+        }
+        
+        .movie-poster {
+            object-fit: cover;
+            width: 100%;
+        }
+        
+        .search-poster {
+            height: 180px;
+        }
+        
+        .recommended-poster {
+            height: 280px;
+        }
+        
+        /* Larger poster size for Popular Picks */
+        .popular-poster {
+            height: 340px;
+        }
+        
+        /* Carousel styling */
+        .carousel-wrapper {
+            position: relative;
+        }
+        
+        .carousel-viewport {
+            overflow: hidden;
+            width: 100%;
+        }
+        
+        .carousel-track {
+            display: flex;
+            transition: transform 0.5s ease;
+            gap: 1.5rem;
+        }
+        
+        .carousel-button {
+            position: absolute;
+            top: 50%;
+            transform: translateY(-50%);
+            z-index: 10;
+            background: rgba(0, 0, 0, 0.7);
+            color: white;
+            border: none;
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        
+        .carousel-button:hover {
+            background: rgba(0, 0, 0, 0.9);
+            transform: translateY(-50%) scale(1.1);
+        }
+        
+        .carousel-button-prev {
+            left: -20px;
+        }
+        
+        .carousel-button-next {
+            right: -20px;
+        }
+        
+        /* Movie Detail Modal */
+        .movie-modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.85);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+            opacity: 0;
+            visibility: hidden;
+            transition: all 0.3s ease;
+        }
+        
+        .movie-modal.active {
+            opacity: 1;
+            visibility: visible;
+        }
+        
+        .modal-content {
+            background: linear-gradient(135deg, #2d3748 0%, #1a202c 100%);
+            width: 90%;
+            max-width: 900px;
+            max-height: 90vh;
+            border-radius: 12px;
+            overflow: hidden;
+            overflow-y: auto;
+            transform: scale(0.9);
+            transition: transform 0.3s ease;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        
+        .movie-modal.active .modal-content {
+            transform: scale(1);
+        }
+        
+        .close-modal {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            background: rgba(0, 0, 0, 0.7);
+            color: white;
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            z-index: 10;
+            transition: all 0.3s ease;
+        }
+        
+        .close-modal:hover {
+            background: rgba(0, 0, 0, 0.9);
+            transform: scale(1.1);
+        }
+        
+        .movie-detail-poster {
+            width: 100%;
+            height: 400px;
+            object-fit: cover;
+        }
+        
+        .rating-badge {
+            display: inline-flex;
+            align-items: center;
+            background: rgba(245, 158, 11, 0.2);
+            padding: 4px 12px;
+            border-radius: 20px;
+            margin-right: 8px;
+            margin-bottom: 8px;
+        }
+        
+        @media (max-width: 768px) {
+            .search-result-card {
+                width: 100%;
+                max-width: 300px;
+            }
+            
+            .recommended-card {
+                width: 160px;
+            }
+            
+            .popular-card {
+                width: 200px;
+            }
+            
+            .recommended-poster {
+                height: 220px;
+            }
+            
+            .popular-poster {
+                height: 260px;
+            }
+            
+            .carousel-button {
+                width: 32px;
+                height: 32px;
+            }
+            
+            .carousel-button-prev {
+                left: -16px;
+            }
+            
+            .carousel-button-next {
+                right: -16px;
+            }
+            
+            .movie-detail-poster {
+                height: 300px;
+            }
+            
+            .modal-content {
+                width: 95%;
+            }
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col">
+    <!-- Header -->
+    <header class="py-4 px-6 gradient-bg">
+        <div class="container mx-auto flex flex-col md:flex-row items-center justify-between">
+            <div class="flex items-center space-x-2 mb-4 md:mb-0">
+                <i class="fas fa-film text-2xl text-white"></i>
+                <h1 class="text-2xl font-bold text-white">CineSearch</h1>
+            </div>
+            <div class="flex items-center space-x-4">
+                <a href="#" class="text-white hover:text-yellow-200 transition"><i class="fas fa-home"></i> Home</a>
+                <a href="#" class="text-white hover:text-yellow-200 transition"><i class="fas fa-heart"></i> Favorites</a>
+                <a href="#" class="text-white hover:text-yellow-200 transition"><i class="fas fa-info-circle"></i> About</a>
+            </div>
+        </div>
+    </header>
+
+    <!-- Hero Section -->
+    <section class="py-12 px-6 text-center">
+        <div class="container mx-auto max-w-3xl">
+            <h2 class="text-4xl md:text-5xl font-bold mb-4 text-white">Discover Your Next Favorite Movie</h2>
+            <p class="text-lg text-gray-300 mb-8">Search for any movie and get details</p>
+            
+            <div class="relative max-w-2xl mx-auto">
+                <input 
+                    type="text" 
+                    id="movieInput"
+                    placeholder="Enter a movie title..."
+                    class="w-full py-4 px-6 rounded-full bg-gray-800 text-white border-2 border-yellow-500 focus:outline-none focus:ring-4 focus:ring-yellow-500 focus:ring-opacity-50 search-box"
+                >
+                <button 
+                    onclick="searchMovie()"
+                    class="absolute right-2 top-2 gradient-bg text-white py-2 px-6 rounded-full flex items-center space-x-2 transition hover:opacity-90"
+                >
+                    <span>Search</span>
+                    <i class="fas fa-search"></i>
+                </button>
+            </div>
+            
+            <p id="message" class="mt-4 text-yellow-300 font-semibold"></p>
+        </div>
+    </section>
+
+    <!-- Main Content -->
+    <main class="flex-grow container mx-auto px-4 pb-16">
+        <!-- Movie Display -->
+        <section class="mb-12 fade-in">
+            <h2 class="text-2xl font-bold mb-6 text-white flex items-center">
+                <i class="fas fa-star text-yellow-400 mr-2"></i> Movie Details
+            </h2>
+            <div id="movieContainer" class="flex justify-center">
+                <div class="text-gray-400 text-center py-12">
+                    <i class="fas fa-film text-5xl mb-4"></i>
+                    <p>Search for a movie to see details here</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- Most Watched Section with larger cards and improved carousel -->
+        <section class="mb-12 fade-in">
+            <div class="flex items-center justify-between mb-6">
+                <h2 class="text-2xl font-bold text-white flex items-center">
+                    <i class="fas fa-fire text-orange-500 mr-2"></i> Popular Picks
+                </h2>
+                <div class="flex space-x-2">
+                    <button id="carouselPrev" class="bg-gray-700 hover:bg-gray-600 text-white p-2 rounded-full">
+                        <i class="fas fa-chevron-left"></i>
+                    </button>
+                    <button id="carouselNext" class="bg-gray-700 hover:bg-gray-600 text-white p-2 rounded-full">
+                        <i class="fas fa-chevron-right"></i>
+                    </button>
+                </div>
+            </div>
+            
+            <div class="carousel-wrapper">
+                <div class="carousel-viewport">
+                    <div id="popularCarouselTrack" class="carousel-track">
+                        <!-- Popular movies will be inserted here -->
+                    </div>
+                </div>
+                <button id="carouselPrevBtn" class="carousel-button carousel-button-prev" aria-label="Previous">
+                    <i class="fas fa-chevron-left"></i>
+                </button>
+                <button id="carouselNextBtn" class="carousel-button carousel-button-next" aria-label="Next">
+                    <i class="fas fa-chevron-right"></i>
+                </button>
+            </div>
+        </section>
+
+        <!-- Genre Recommendations -->
+        <section id="genreSection" class="mb-12 hidden fade-in">
+            <h2 class="text-2xl font-bold mb-6 text-white flex items-center">
+                <i class="fas fa-theater-masks text-purple-500 mr-2"></i> Similar Genre Recommendations
+            </h2>
+            <div id="genreContainer" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6"></div>
+        </section>
+
+        <!-- Cast Recommendations -->
+        <section id="recommendSection" class="mb-12 hidden fade-in">
+            <h2 class="text-2xl font-bold mb-6 text-white flex items-center">
+                <i class="fas fa-users text-blue-400 mr-2"></i> Movies with Same Cast
+            </h2>
+            <div id="recommendContainer" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6"></div>
+        </section>
+    </main>
+
+    <!-- Footer -->
+    <footer class="bg-gray-900 py-8 text-center text-gray-400">
+        <div class="container mx-auto px-4">
+            <div class="flex justify-center space-x-6 mb-4">
+                <a href="#" class="hover:text-yellow-400 transition"><i class="fab fa-facebook text-xl"></i></a>
+                <a href="#" class="hover:text-yellow-400 transition"><i class="fab fa-twitter text-xl"></i></a>
+                <a href="#" class="hover:text-yellow-400 transition"><i class="fab fa-instagram text-xl"></i></a>
+            </div>
+            <p>© 2025 CineSearch. All rights reserved.</p>
+            <p class="text-xs mt-2">This product uses the OMDB API but is not endorsed or certified by OMDB.</p>
+        </div>
+    </footer>
+
+    <!-- Movie Detail Modal -->
+    <div id="movieModal" class="movie-modal">
+        <div class="modal-content">
+            <div class="close-modal" onclick="closeMovieModal()">
+                <i class="fas fa-times"></i>
+            </div>
+            <div id="movieDetailContent" class="p-6">
+                <!-- Movie details will be inserted here -->
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const apiKey = "3d9019b5";
+        let currentSlide = 0;
+        let popularMovies = [];
+
+        // Create a movie card for search results (smaller)
+        function createSearchCard(movie) {
+          return `
+            <div class="search-result-card rounded-xl shadow-xl overflow-hidden 
+                        backdrop-blur-lg bg-white/10 border border-white/20 
+                        transform transition duration-500 ease-in-out hover:scale-105 fade-in card-hover mx-auto"
+                 onclick="showMovieDetails('${movie.imdbID}')">
+              <img src="${movie.Poster !== "N/A" ? movie.Poster : 'https://via.placeholder.com/300x450?text=No+Poster'}"
+                   alt="Poster" class="movie-poster search-poster">
+              <div class="p-3 text-center text-white">
+                <h3 class="text-md font-bold text-yellow-400 truncate">${movie.Title}</h3>
+                <p class="text-xs text-gray-300">Year: ${movie.Year}</p>
+                <p class="text-xs text-gray-300 truncate">Genre: ${movie.Genre}</p>
+                <p class="text-xs text-gray-300 truncate">Cast: ${movie.Actors}</p>
+              </div>
+            </div>`;
+        }
+
+        // Create a movie card for recommendations (larger)
+        function createRecommendedCard(movie) {
+          return `
+            <div class="recommended-card rounded-xl shadow-xl overflow-hidden 
+                        backdrop-blur-lg bg-white/10 border border-white/20 
+                        transform transition duration-500 ease-in-out hover:scale-105 fade-in card-hover"
+                 onclick="showMovieDetails('${movie.imdbID}')">
+              <img src="${movie.Poster !== "N/A" ? movie.Poster : 'https://via.placeholder.com/300x450?text=No+Poster'}"
+                   alt="Poster" class="movie-poster recommended-poster">
+              <div class="p-3 text-center text-white">
+                <h3 class="text-md font-bold text-yellow-400 truncate">${movie.Title}</h3>
+                <p class="text-xs text-gray-300">Year: ${movie.Year}</p>
+                <p class="text-xs text-gray-300 truncate">Genre: ${movie.Genre}</p>
+                <p class="text-xs text-gray-300 truncate">Cast: ${movie.Actors}</p>
+              </div>
+            </div>`;
+        }
+
+        // Create a movie card for Popular Picks (largest)
+        function createPopularCard(movie) {
+          return `
+            <div class="popular-card rounded-xl shadow-xl overflow-hidden 
+                        backdrop-blur-lg bg-white/10 border border-white/20 
+                        transform transition duration-500 ease-in-out hover:scale-105 fade-in card-hover"
+                 onclick="showMovieDetails('${movie.imdbID}')">
+              <img src="${movie.Poster !== "N/A" ? movie.Poster : 'https://via.placeholder.com/300x450?text=No+Poster'}"
+                   alt="Poster" class="movie-poster popular-poster">
+              <div class="p-3 text-center text-white">
+                <h3 class="text-md font-bold text-yellow-400 truncate">${movie.Title}</h3>
+                <p class="text-xs text-gray-300">Year: ${movie.Year}</p>
+                <p class="text-xs text-gray-300 truncate">Genre: ${movie.Genre}</p>
+                <p class="text-xs text-gray-300 truncate">Cast: ${movie.Actors}</p>
+              </div>
+            </div>`;
+        }
+
+        // Show detailed movie view
+        async function showMovieDetails(imdbID) {
+            const modal = document.getElementById('movieModal');
+            const content = document.getElementById('movieDetailContent');
+            
+            content.innerHTML = `
+                <div class="text-center py-8">
+                    <i class="fas fa-spinner fa-spin text-3xl text-yellow-400"></i>
+                    <p class="mt-4">Loading movie details...</p>
+                </div>
+            `;
+            
+            modal.classList.add('active');
+            document.body.style.overflow = 'hidden';
+            
+            try {
+                const res = await fetch(`https://www.omdbapi.com/?i=${imdbID}&apikey=${apiKey}`);
+                const movie = await res.json();
+                
+                if (movie.Response === "True") {
+                    content.innerHTML = createMovieDetailView(movie);
+                } else {
+                    content.innerHTML = `
+                        <div class="text-center py-8">
+                            <i class="fas fa-exclamation-triangle text-3xl text-red-400"></i>
+                            <p class="mt-4 text-xl">Failed to load movie details</p>
+                            <button onclick="closeMovieModal()" class="mt-4 px-6 py-2 bg-yellow-500 rounded-full hover:bg-yellow-600 transition">Close</button>
+                        </div>
+                    `;
+                }
+            } catch (error) {
+                content.innerHTML = `
+                    <div class="text-center py-8">
+                        <i class="fas fa-exclamation-triangle text-3xl text-red-400"></i>
+                        <p class="mt-4 text-xl">Network error. Please try again.</p>
+                        <button onclick="closeMovieModal()" class="mt-4 px-6 py-2 bg-yellow-500 rounded-full hover:bg-yellow-600 transition">Close</button>
+                    </div>
+                `;
+            }
+        }
+
+        // Create detailed movie view
+        function createMovieDetailView(movie) {
+            return `
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                    <div class="md:col-span-1">
+                        <img src="${movie.Poster !== "N/A" ? movie.Poster : 'https://via.placeholder.com/300x450?text=No+Poster'}" 
+                             alt="${movie.Title}" class="movie-detail-poster rounded-lg shadow-lg">
+                    </div>
+                    <div class="md:col-span-2">
+                        <h2 class="text-3xl font-bold text-yellow-400 mb-2">${movie.Title}</h2>
+                        <div class="flex flex-wrap items-center mb-4">
+                            <span class="rating-badge text-sm">
+                                <i class="fas fa-star text-yellow-400 mr-1"></i> ${movie.imdbRating}/10
+                            </span>
+                            <span class="rating-badge text-sm">
+                                <i class="fas fa-clock text-blue-400 mr-1"></i> ${movie.Runtime}
+                            </span>
+                            <span class="rating-badge text-sm">
+                                <i class="fas fa-calendar-alt text-green-400 mr-1"></i> ${movie.Year}
+                            </span>
+                            <span class="rating-badge text-sm">
+                                <i class="fas fa-film text-purple-400 mr-1"></i> ${movie.Rated}
+                            </span>
+                        </div>
+                        
+                        <div class="mb-6">
+                            <h3 class="text-xl font-semibold mb-2 text-white">Plot</h3>
+                            <p class="text-gray-300">${movie.Plot}</p>
+                        </div>
+                        
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
+                            <div>
+                                <h3 class="text-xl font-semibold mb-2 text-white">Details</h3>
+                                <p class="text-gray-300"><span class="font-medium text-yellow-400">Genre:</span> ${movie.Genre}</p>
+                                <p class="text-gray-300"><span class="font-medium text-yellow-400">Director:</span> ${movie.Director}</p>
+                                <p class="text-gray-300"><span class="font-medium text-yellow-400">Writer:</span> ${movie.Writer}</p>
+                                <p class="text-gray-300"><span class="font-medium text-yellow-400">Released:</span> ${movie.Released}</p>
+                            </div>
+                            
+                            <div>
+                                <h3 class="text-xl font-semibold mb-2 text-white">Cast</h3>
+                                <p class="text-gray-300">${movie.Actors}</p>
+                            </div>
+                        </div>
+                        
+                        <div class="mb-6">
+                            <h3 class="text-xl font-semibold mb-2 text-white">Ratings</h3>
+                            ${movie.Ratings && movie.Ratings.length > 0 ? 
+                                movie.Ratings.map(rating => `
+                                    <p class="text-gray-300 mb-1">
+                                        <span class="font-medium text-yellow-400">${rating.Source}:</span> ${rating.Value}
+                                    </p>
+                                `).join('') : 
+                                '<p class="text-gray-300">No ratings available</p>'
+                            }
+                        </div>
+                        
+                        <div class="flex space-x-4">
+                            <button class="px-6 py-2 bg-yellow-500 rounded-full hover:bg-yellow-600 transition flex items-center">
+                                <i class="fas fa-heart mr-2"></i> Add to Favorites
+                            </button>
+                            <a href="https://www.imdb.com/title/${movie.imdbID}" target="_blank" 
+                               class="px-6 py-2 bg-gray-700 rounded-full hover:bg-gray-600 transition flex items-center">
+                                <i class="fab fa-imdb mr-2 text-yellow-400"></i> View on IMDB
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        // Close movie modal
+        function closeMovieModal() {
+            const modal = document.getElementById('movieModal');
+            modal.classList.remove('active');
+            document.body.style.overflow = 'auto';
+        }
+
+        // Close modal when clicking outside content
+        document.getElementById('movieModal').addEventListener('click', function(e) {
+            if (e.target === this) {
+                closeMovieModal();
+            }
+        });
+
+        // Fetch full movie details
+        async function fetchMovieDetails(title) {
+          const res = await fetch(`https://www.omdbapi.com/?t=${encodeURIComponent(title)}&apikey=${apiKey}`);
+          return res.json();
+        }
+
+        // Fetch multiple movies by keyword
+        async function fetchMoviesByKeyword(keyword) {
+          try {
+            const res = await fetch(`https://www.omdbapi.com/?s=${encodeURIComponent(keyword)}&type=movie&apikey=${apiKey}`);
+            const data = await res.json();
+            if (data.Response === "True") return data.Search;
+            return [];
+          } catch(err) {
+            console.log("Fetch keyword error:", err);
+            return [];
+          }
+        }
+
+        // Get Genre-based recommendations
+        async function getGenreRecommendations(mainGenre, currentTitle, year, maxResults = 8) {
+          const recommendations = [];
+          const searchResults = await fetchMoviesByKeyword(mainGenre);
+
+          for (let item of searchResults.slice(0, 30)) {
+            const details = await fetchMovieDetails(item.Title);
+            if (
+              details.Response === "True" &&
+              ["G","PG","PG-13"].includes(details.Rated) &&
+              details.Title !== currentTitle
+            ) {
+              const movieYear = parseInt(details.Year);
+              if (!isNaN(movieYear) && Math.abs(movieYear - year) <= 8) {
+                recommendations.push(details);
+              }
+            }
+            if (recommendations.length >= maxResults) break;
+          }
+          return recommendations;
+        }
+
+        // Get Cast-based recommendations
+        async function getCastRecommendations(castNames, currentTitle, maxResults = 8) {
+          const recommendations = [];
+          const mainActor = castNames.split(",")[0].trim();
+          const searchResults = await fetchMoviesByKeyword(mainActor);
+
+          for (let item of searchResults.slice(0, 40)) {
+            const details = await fetchMovieDetails(item.Title);
+            if (
+              details.Response === "True" &&
+              details.Title !== currentTitle &&
+              ["G","PG","PG-13"].includes(details.Rated)
+            ) {
+              recommendations.push(details);
+            }
+            if (recommendations.length >= maxResults) break;
+          }
+          return recommendations;
+        }
+
+        // Update carousel navigation
+        function updateCarousel() {
+            const track = document.getElementById('popularCarouselTrack');
+            const slideCount = Math.ceil(popularMovies.length / 4);
+            
+            if (currentSlide >= slideCount) currentSlide = 0;
+            if (currentSlide < 0) currentSlide = slideCount - 1;
+            
+            const translateX = -currentSlide * 100;
+            track.style.transform = `translateX(${translateX}%)`;
+            
+            // Update button states
+            document.getElementById('carouselPrev').disabled = currentSlide === 0;
+            document.getElementById('carouselNext').disabled = currentSlide === slideCount - 1;
+        }
+
+        // Search movie
+        async function searchMovie() {
+          const movieTitle = document.getElementById("movieInput").value.trim();
+          const messageBox = document.getElementById("message");
+          const container = document.getElementById("movieContainer");
+          const genreSection = document.getElementById("genreSection");
+          const genreContainer = document.getElementById("genreContainer");
+          const recommendSection = document.getElementById("recommendSection");
+          const recommendContainer = document.getElementById("recommendContainer");
+
+          container.innerHTML = "";
+          genreContainer.innerHTML = "";
+          recommendContainer.innerHTML = "";
+          genreSection.classList.add("hidden");
+          recommendSection.classList.add("hidden");
+
+          if (!movieTitle) {
+            messageBox.textContent = "⚠️ Please enter a movie title.";
+            messageBox.className = "text-red-400 font-semibold mb-4";
+            return;
+          }
+
+          messageBox.textContent = "🔎 Searching movie...";
+          messageBox.className = "text-yellow-300 mb-4";
+
+          try {
+            const details = await fetchMovieDetails(movieTitle);
+
+            if (details.Response === "True") {
+              messageBox.style.display = "none";
+
+              // Display main movie with smaller card
+              container.innerHTML = createSearchCard(details);
+
+              const mainGenre = details.Genre.split(",")[0].trim();
+              const year = parseInt(details.Year);
+
+              // Genre Recommendations
+              if (mainGenre) {
+                genreSection.classList.remove("hidden");
+                const genreRecs = await getGenreRecommendations(mainGenre, details.Title, year, 8);
+                genreContainer.innerHTML = genreRecs.length 
+                  ? genreRecs.map(m => createRecommendedCard(m)).join('')
+                  : "<p class='text-gray-200'>No genre-based recommendations found.</p>";
+              }
+
+              // Cast Recommendations
+              if (details.Actors) {
+                recommendSection.classList.remove("hidden");
+                const castRecs = await getCastRecommendations(details.Actors, details.Title, 8);
+                recommendContainer.innerHTML = castRecs.length 
+                  ? castRecs.map(m => createRecommendedCard(m)).join('')
+                  : "<p class='text-gray-200'>No cast-based recommendations found.</p>";
+              }
+
+            } else {
+              messageBox.textContent = "❌ Movie not found. Try exact title.";
+              messageBox.className = "text-red-400 font-semibold mb-4";
+            }
+          } catch(err) {
+            messageBox.textContent = "⚠️ Network error. Please try again.";
+            messageBox.className = "text-red-400 font-semibold mb-4";
+          }
+        }
+
+        // Most Watched Carousel with larger cards
+        const mostWatchedMovies = ["Avatar","The Lion King","Frozen","Avengers: Endgame","Finding Nemo","The Incredibles","Toy Story","Coco","Moana","Zootopia","Shrek","The Avengers","Jurassic Park","Star Wars","Harry Potter"];
+        window.onload = async () => {
+          const carouselTrack = document.getElementById("popularCarouselTrack");
+          
+          // Load all popular movies
+          for (let title of mostWatchedMovies) {
+            const m = await fetchMovieDetails(title);
+            if (m.Response === "True" && ["G","PG","PG-13"].includes(m.Rated)) {
+              popularMovies.push(m);
+            }
+          }
+          
+          // Create slides with 4 movies each
+          for (let i = 0; i < popularMovies.length; i += 4) {
+            const slide = document.createElement('div');
+            slide.className = 'carousel-slide';
+            slide.style.minWidth = '100%';
+            slide.style.display = 'flex';
+            slide.style.gap = '1.5rem';
+            
+            for (let j = i; j < i + 4 && j < popularMovies.length; j++) {
+              slide.innerHTML += createPopularCard(popularMovies[j]);
+            }
+            
+            carouselTrack.appendChild(slide);
+          }
+          
+          // Set up carousel navigation
+          document.getElementById('carouselPrev').addEventListener('click', () => {
+            currentSlide--;
+            updateCarousel();
+          });
+          
+          document.getElementById('carouselNext').addEventListener('click', () => {
+            currentSlide++;
+            updateCarousel();
+          });
+          
+          document.getElementById('carouselPrevBtn').addEventListener('click', () => {
+            currentSlide--;
+            updateCarousel();
+          });
+          
+          document.getElementById('carouselNextBtn').addEventListener('click', () => {
+            currentSlide++;
+            updateCarousel();
+          });
+          
+          // Initialize carousel
+          updateCarousel();
+        };
+
+        // Allow pressing Enter to search
+        document.getElementById("movieInput").addEventListener("keypress", function(event) {
+          if (event.key === "Enter") {
+            event.preventDefault();
+            searchMovie();
+          }
+        });
+    </script>
+</body>
+</html>
